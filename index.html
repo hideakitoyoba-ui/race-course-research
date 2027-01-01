@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>競馬場データ研究室</title>
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: sans-serif;
+  background: #f3f5f8;
+  color: #222;
+}
+header {
+  background: #173b35;
+  color: white;
+  padding: 22px;
+  border-radius: 14px;
+}
+h1 { font-size: 23px; }
+.card {
+  background: white;
+  padding: 18px;
+  margin-top: 16px;
+  border-radius: 12px;
+}
+select, input, button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+button {
+  background: #246b58;
+  color: white;
+  border: none;
+}
+.small {
+  color: #666;
+  font-size: 13px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>競馬場データ研究室</h1>
+  <p>コース特性・過去レース分析</p>
+</header>
+
+<div class="card">
+  <h2>分析する競馬場</h2>
+  <select id="track">
+    <option value="中山">中山競馬場</option>
+    <option value="京都">京都競馬場</option>
+  </select>
+</div>
+
+<div class="card">
+  <h2>レース条件</h2>
+  <select id="surface">
+    <option value="芝">芝</option>
+    <option value="ダート">ダート</option>
+  </select>
+
+  <select id="distance">
+    <option value="1200">1200m</option>
+    <option value="1400">1400m</option>
+    <option value="1600">1600m</option>
+    <option value="1800">1800m</option>
+    <option value="2000">2000m</option>
+    <option value="2200">2200m</option>
+    <option value="2500">2500m</option>
+    <option value="3000">3000m</option>
+  </select>
+
+  <select id="going">
+    <option value="良">良</option>
+    <option value="稍重">稍重</option>
+    <option value="重">重</option>
+    <option value="不良">不良</option>
+  </select>
+</div>
+
+<div class="card">
+  <h2>分析条件の確認</h2>
+  <p id="result">中山競馬場・芝・1200m・良</p>
+  <button onclick="showCondition()">条件を更新</button>
+</div>
+
+<div class="card">
+  <h2>研究メモ</h2>
+  <input id="memo" placeholder="気づいたことを入力">
+  <button onclick="saveMemo()">メモを保存</button>
+  <p id="saved" class="small"></p>
+</div>
+
+<p class="small">
+※このアプリは競馬場や過去のレースデータを研究するためのものです。
+</p>
+
+<script>
+function showCondition() {
+  const track = document.getElementById("track").value;
+  const surface = document.getElementById("surface").value;
+  const distance = document.getElementById("distance").value;
+  const going = document.getElementById("going").value;
+
+  document.getElementById("result").textContent =
+    track + "競馬場・" + surface + "・" +
+    distance + "m・" + going;
+}
+
+function saveMemo() {
+  const memo = document.getElementById("memo").value;
+  if (!memo) return;
+  localStorage.setItem("researchMemo", memo);
+  document.getElementById("saved").textContent = "メモを保存しました";
+}
+</script>
+
+</body>
+</html>
