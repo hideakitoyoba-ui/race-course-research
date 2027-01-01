@@ -3,72 +3,112 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>競馬場データ研究室</title>
 <style>
+* { box-sizing: border-box; }
 body {
   margin: 0;
-  padding: 20px;
+  padding: 16px;
+  background: #f1f4f3;
+  color: #202a27;
   font-family: sans-serif;
-  background: #f3f5f8;
-  color: #222;
 }
 header {
   background: #173b35;
   color: white;
-  padding: 22px;
+  padding: 20px;
   border-radius: 14px;
 }
-h1 { font-size: 23px; }
+h1 { font-size: 23px; margin: 0 0 8px; }
+h2 { font-size: 18px; }
 .card {
   background: white;
-  padding: 18px;
-  margin-top: 16px;
+  padding: 16px;
+  margin-top: 14px;
   border-radius: 12px;
 }
+label { display:block; margin-top: 12px; font-size:14px; }
 select, input, button {
   width: 100%;
   padding: 12px;
-  margin-top: 10px;
-  border: 1px solid #ccc;
+  margin-top: 7px;
+  border: 1px solid #ccd4d1;
   border-radius: 8px;
-  box-sizing: border-box;
-  font-size: 16px;
+  background: white;
+  font-size: 15px;
 }
 button {
   background: #246b58;
   color: white;
-  border: none;
+  border: 0;
+  font-weight: bold;
 }
-.small {
-  color: #666;
-  font-size: 13px;
+button.secondary { background: #52635e; }
+.stat {
+  background: #edf5f1;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 8px;
 }
+.stat strong { font-size: 23px; display:block; }
+.small { color:#68736f; font-size:12px; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  margin-top: 12px;
+}
+th, td {
+  padding: 8px 5px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+.table-wrap { overflow-x:auto; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>競馬場データ研究室</h1>
-  <p>コース特性・過去レース分析</p>
+  <p>過去データからコース特性を研究する</p>
+  <p class="small" style="color:#d8e8e2">
+    中山・京都から始めるデータ分析
+  </p>
 </header>
 
 <div class="card">
-  <h2>分析する競馬場</h2>
-  <select id="track">
-    <option value="中山">中山競馬場</option>
-    <option value="京都">京都競馬場</option>
-  </select>
+  <h2>① データを読み込む</h2>
+  <p class="small">
+    CSV形式のレースデータを読み込めます。
+    1行につき1頭の結果を記録してください。
+  </p>
+  <input type="file" id="csvFile" accept=".csv,text/csv">
+  <button onclick="importCSV()">CSVを読み込む</button>
+  <p id="importMessage" class="small"></p>
+  <button class="secondary" onclick="downloadCSV()">登録データをCSV出力</button>
 </div>
 
 <div class="card">
-  <h2>レース条件</h2>
+  <h2>② 分析条件</h2>
+
+  <label>競馬場</label>
+  <select id="track">
+    <option value="すべて">すべて</option>
+    <option value="中山">中山</option>
+    <option value="京都">京都</option>
+  </select>
+
+  <label>馬場</label>
   <select id="surface">
+    <option value="すべて">すべて</option>
     <option value="芝">芝</option>
     <option value="ダート">ダート</option>
   </select>
 
+  <label>距離</label>
   <select id="distance">
+    <option value="すべて">すべて</option>
     <option value="1200">1200m</option>
     <option value="1400">1400m</option>
     <option value="1600">1600m</option>
@@ -79,50 +119,235 @@ button {
     <option value="3000">3000m</option>
   </select>
 
+  <label>馬場状態</label>
   <select id="going">
+    <option value="すべて">すべて</option>
     <option value="良">良</option>
     <option value="稍重">稍重</option>
     <option value="重">重</option>
     <option value="不良">不良</option>
   </select>
+
+  <button onclick="analyze()">この条件で分析</button>
 </div>
 
 <div class="card">
-  <h2>分析条件の確認</h2>
-  <p id="result">中山競馬場・芝・1200m・良</p>
-  <button onclick="showCondition()">条件を更新</button>
+  <h2>③ 分析結果</h2>
+  <div class="stat">
+    <strong id="dataCount">0</strong>
+    <span>該当する出走記録数</span>
+  </div>
+  <div class="stat">
+    <strong id="raceCount">0</strong>
+    <span>該当するレース数</span>
+  </div>
+  <div class="stat">
+    <strong id="topThree">0%</strong>
+    <span>3着以内の割合</span>
+  </div>
+  <div class="stat">
+    <strong id="averageFinish">-</strong>
+    <span>平均着順</span>
+  </div>
+  <p id="analysisNote" class="small">
+    CSVを読み込むと分析結果が表示されます。
+  </p>
 </div>
 
 <div class="card">
-  <h2>研究メモ</h2>
-  <input id="memo" placeholder="気づいたことを入力">
-  <button onclick="saveMemo()">メモを保存</button>
-  <p id="saved" class="small"></p>
+  <h2>④ 登録データ</h2>
+  <p class="small">最新の登録データを表示します。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>日付</th>
+          <th>競馬場</th>
+          <th>距離</th>
+          <th>馬場</th>
+          <th>着順</th>
+        </tr>
+      </thead>
+      <tbody id="dataTable"></tbody>
+    </table>
+  </div>
+  <p id="tableMessage" class="small">まだデータがありません。</p>
 </div>
 
-<p class="small">
-※このアプリは競馬場や過去のレースデータを研究するためのものです。
-</p>
+<div class="card">
+  <h2>⑤ データについて</h2>
+  <p class="small">
+    データはこの端末のブラウザ内に保存されます。
+    ブラウザのデータ削除などで消える場合があるため、
+    定期的にCSV出力して保管してください。
+  </p>
+  <button class="secondary" onclick="clearData()">登録データを全削除</button>
+</div>
 
 <script>
-function showCondition() {
+let records = [];
+
+const saved = localStorage.getItem("courseResearchData");
+if (saved) {
+  try { records = JSON.parse(saved); } catch(e) {}
+}
+
+function saveData() {
+  localStorage.setItem("courseResearchData", JSON.stringify(records));
+}
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      if (quoted && text[i+1] === '"') {
+        cell += '"'; i++;
+      } else quoted = !quoted;
+    } else if (c === "," && !quoted) {
+      row.push(cell); cell = "";
+    } else if ((c === "\n" || c === "\r") && !quoted) {
+      if (c === "\r" && text[i+1] === "\n") i++;
+      row.push(cell);
+      if (row.some(v => v.trim() !== "")) rows.push(row);
+      row = []; cell = "";
+    } else {
+      cell += c;
+    }
+  }
+  row.push(cell);
+  if (row.some(v => v.trim() !== "")) rows.push(row);
+  return rows;
+}
+
+async function importCSV() {
+  const file = document.getElementById("csvFile").files[0];
+  const message = document.getElementById("importMessage");
+
+  if (!file) {
+    message.textContent = "先にCSVファイルを選択してください。";
+    return;
+  }
+
+  try {
+    let text = await file.text();
+    text = text.replace(/^\uFEFF/, "");
+    const rows = parseCSV(text);
+    if (rows.length < 2) throw new Error("データがありません");
+
+    const headers = rows[0].map(x => x.trim().toLowerCase());
+    const required = ["date","track","surface","distance","going","finish"];
+    const missing = required.filter(x => !headers.includes(x));
+
+    if (missing.length) {
+      throw new Error("必要な列がありません: " + missing.join(", "));
+    }
+
+    const imported = rows.slice(1).map(row => {
+      const obj = {};
+      headers.forEach((h,i) => obj[h] = (row[i] || "").trim());
+      return obj;
+    }).filter(r =>
+      r.track && r.distance && r.finish &&
+      !isNaN(Number(r.finish))
+    );
+
+    if (!imported.length) throw new Error("有効なデータがありません");
+
+    records = records.concat(imported);
+    saveData();
+    renderTable();
+    analyze();
+    message.textContent = imported.length + "件のデータを読み込みました。";
+  } catch(e) {
+    message.textContent = "読み込みエラー: " + e.message;
+  }
+}
+
+function filteredRecords() {
   const track = document.getElementById("track").value;
   const surface = document.getElementById("surface").value;
   const distance = document.getElementById("distance").value;
   const going = document.getElementById("going").value;
 
-  document.getElementById("result").textContent =
-    track + "競馬場・" + surface + "・" +
-    distance + "m・" + going;
+  return records.filter(r =>
+    (track === "すべて" || r.track === track) &&
+    (surface === "すべて" || r.surface === surface) &&
+    (distance === "すべて" || Number(r.distance) === Number(distance)) &&
+    (going === "すべて" || r.going === going)
+  );
 }
 
-function saveMemo() {
-  const memo = document.getElementById("memo").value;
-  if (!memo) return;
-  localStorage.setItem("researchMemo", memo);
-  document.getElementById("saved").textContent = "メモを保存しました";
+function analyze() {
+  const list = filteredRecords();
+  const finishes = list.map(r => Number(r.finish))
+    .filter(n => Number.isFinite(n) && n > 0);
+  const top = finishes.filter(n => n <= 3).length;
+  const avg = finishes.length
+    ? finishes.reduce((a,b) => a+b,0) / finishes.length : 0;
+
+  document.getElementById("dataCount").textContent = finishes.length;
+  document.getElementById("raceCount").textContent =
+    new Set(list.map(r => r.race_id).filter(Boolean)).size || "不明";
+  document.getElementById("topThree").textContent =
+    finishes.length ? (top / finishes.length * 100).toFixed(1) + "%" : "0%";
+  document.getElementById("averageFinish").textContent =
+    finishes.length ? avg.toFixed(2) + "着" : "-";
+  document.getElementById("analysisNote").textContent =
+    finishes.length
+    ? "集計対象 " + finishes.length + "頭。3着以内割合は登録データ内の割合です。"
+    : "条件に一致するデータがありません。";
 }
+
+function renderTable() {
+  const body = document.getElementById("dataTable");
+  body.innerHTML = "";
+  records.slice(-30).reverse().forEach(r => {
+    const tr = document.createElement("tr");
+    [r.date, r.track, r.distance + "m", r.going, r.finish + "着"]
+      .forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value || "-";
+        tr.appendChild(td);
+      });
+    body.appendChild(tr);
+  });
+  document.getElementById("tableMessage").textContent =
+    records.length + "件を保存中（表示は最新30件）";
+}
+
+function downloadCSV() {
+  if (!records.length) {
+    alert("出力するデータがありません。");
+    return;
+  }
+  const headers = Object.keys(records[0]);
+  const escape = v => '"' + String(v ?? "").replace(/"/g,'""') + '"';
+  const csv = [headers.join(","),
+    ...records.map(r => headers.map(h => escape(r[h])).join(","))
+  ].join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "race_research_data.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearData() {
+  if (!confirm("登録データをすべて削除しますか？")) return;
+  records = [];
+  saveData();
+  renderTable();
+  analyze();
+}
+
+renderTable();
+analyze();
 </script>
-
 </body>
 </html>
